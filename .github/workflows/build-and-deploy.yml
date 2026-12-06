@@ -39,10 +39,33 @@ jobs:
         with:
           cache-provider: 'basic'
 
-      - name: Restore registered debug keystore and env file
+      - name: Prepare signing keystore, env, and Firebase config
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+          GOOGLE_SERVICES_RAW: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
+          if [ -n "$DEBUG_KEYSTORE_B64" ]; then
+            echo "$DEBUG_KEYSTORE_B64" | base64 -d > debug.keystore
+          elif [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
             base64 -d debug.keystore.base64 > debug.keystore
+          fi
+          if [ ! -f debug.keystore ]; then
+            echo "Generating fallback Android debug.keystore for CI build..."
+            keytool -genkeypair \
+              -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          if [ -n "$GOOGLE_SERVICES_RAW" ]; then
+            printf '%s' "$GOOGLE_SERVICES_RAW" > app/google-services.json
+          elif [ ! -f app/google-services.json ]; then
+            echo "::warning::app/google-services.json was not synced from AI Studio and secrets.GOOGLE_SERVICES_JSON is unset. Building with MissingGoogleServicesStrategy.WARN."
           fi
           if [ ! -f .env ] && [ -f .env.example ]; then
             cp .env.example .env
@@ -51,7 +74,7 @@ jobs:
       - name: Build LinkAccess Debug APK
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
       - name: Prepare LinkAccess.apk
         run: |
