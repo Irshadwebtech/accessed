@@ -1,0 +1,73 @@
+name: Build LinkAccess APK & Deploy Hosting
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore registered debug keystore and env file
+        run: |
+          if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          fi
+          if [ ! -f .env ] && [ -f .env.example ]; then
+            cp .env.example .env
+          fi
+
+      - name: Build LinkAccess Debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Prepare LinkAccess.apk for Release and Hosting
+        run: |
+          mkdir -p hosting/downloads
+          cp app/build/outputs/apk/debug/app-debug.apk LinkAccess.apk
+          cp app/build/outputs/apk/debug/app-debug.apk hosting/downloads/LinkAccess.apk
+          ls -lh LinkAccess.apk hosting/downloads/LinkAccess.apk
+
+      - name: Upload LinkAccess.apk Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LinkAccess-APK
+          path: LinkAccess.apk
+
+      - name: Publish Direct APK Download on GitHub Releases
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view latest-apk >/dev/null 2>&1; then
+            gh release create latest-apk LinkAccess.apk --title "LinkAccess Latest APK" --notes "Automated build signed with registered Firebase debug certificate."
+          else
+            gh release upload latest-apk LinkAccess.apk --clobber
+          fi
+
+      - name: Deploy Firebase Hosting (Landing Page + APK + App Links)
+        if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          channelId: live
+          projectId: gen-lang-client-0332298454

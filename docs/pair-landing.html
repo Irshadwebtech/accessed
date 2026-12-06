@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinkAccess — Secure Device Pairing</title>
+  <style>
+    :root {
+      --bg: #071326;
+      --surface: #0f213d;
+      --accent: #38bdf8;
+      --emerald: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.22);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #122b52 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--emerald);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 { margin: 0 0 8px; font-size: 26px; }
+    p { margin: 0 0 16px; color: var(--muted); line-height: 1.5; }
+    .btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 16px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-primary { background: var(--accent); color: #061326; }
+    .btn-secondary {
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .steps {
+      background: rgba(7, 19, 38, 0.55);
+      border-radius: 14px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+    .steps h2 { margin: 0 0 10px; font-size: 16px; }
+    .steps ol { margin: 0; padding-left: 18px; color: var(--muted); line-height: 1.6; }
+    .code-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background: #071326;
+      border: 1px solid var(--border);
+      padding: 10px;
+      border-radius: 10px;
+      word-break: break-all;
+      margin-top: 10px;
+      color: #cbd5e1;
+    }
+    .status { font-size: 13px; color: var(--emerald); min-height: 18px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <span class="badge">Owner-Approved Encrypted Pairing</span>
+    <h1>LinkAccess Mobile Support</h1>
+    <p>
+      You received a single-use, expiring pairing link to connect this Android phone to your account.
+      Screen sharing and remote gestures always require your explicit consent on this device.
+    </p>
+
+    <a id="openAppBtn" class="btn btn-primary" href="linkaccess://pair">
+      1. Open LinkAccess App
+    </a>
+
+    <!-- Host your signed release or debug APK at /downloads/linkaccess-latest.apk -->
+    <a id="downloadApkBtn" class="btn btn-secondary" href="/downloads/linkaccess-latest.apk" download>
+      2. Download Android Companion APK
+    </a>
+
+    <button id="copyCodeBtn" class="btn btn-outline" type="button">
+      Copy Pairing Code (Fallback)
+    </button>
+    <div id="copyStatus" class="status" role="status"></div>
+
+    <div id="pairingSummary" class="code-box" hidden></div>
+
+    <section class="steps">
+      <h2>Quick Installation Guide</h2>
+      <ol>
+        <li>Tap <strong>Download Android Companion APK</strong> if LinkAccess is not installed yet.</li>
+        <li>Open the downloaded <code>.apk</code> file and allow installation from your browser if prompted.</li>
+        <li>Return to this page and tap <strong>Open LinkAccess App</strong> (or paste the copied pairing code inside <em>Pair via Link / Code</em>).</li>
+        <li>Sign in with Google, review the device details, and tap <strong>Approve Pairing</strong>.</li>
+      </ol>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const uid = (params.get("uid") || "").trim();
+      const req = (params.get("req") || "").trim();
+      const token = (params.get("token") || "").trim();
+
+      const openBtn = document.getElementById("openAppBtn");
+      const copyBtn = document.getElementById("copyCodeBtn");
+      const summary = document.getElementById("pairingSummary");
+      const status = document.getElementById("copyStatus");
+
+      function encodeBase64Url(str) {
+        const bytes = new TextEncoder().encode(str);
+        let binary = "";
+        for (let i = 0; i < bytes.length; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+
+      if (uid && req && token) {
+        const deepLink =
+          "linkaccess://pair?uid=" + encodeURIComponent(uid) +
+          "&req=" + encodeURIComponent(req) +
+          "&token=" + encodeURIComponent(token);
+        openBtn.setAttribute("href", deepLink);
+
+        const compactCode = encodeBase64Url(uid + "|" + req + "|" + token);
+        summary.hidden = false;
+        summary.textContent = "Request ID: " + req + " • Code: " + compactCode.slice(0, 28) + "...";
+
+        copyBtn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(compactCode);
+            status.textContent = "Pairing code copied. Open LinkAccess -> Pair via Link / Code.";
+          } catch (_) {
+            status.textContent = "Long-press the code below to copy: " + compactCode;
+          }
+        });
+      } else {
+        copyBtn.disabled = true;
+        status.textContent = "Open this page using a LinkAccess pairing link generated from your controller phone.";
+      }
+    })();
+  </script>
+</body>
+</html>

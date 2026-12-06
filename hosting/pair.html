@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinkAccess — Secure Device Pairing</title>
+  <style>
+    :root {
+      --bg: #071326;
+      --surface: #0f213d;
+      --accent: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.22);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #122b52 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 500px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--emerald);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .lang-btn {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    h1 { margin: 0 0 8px; font-size: 26px; }
+    p { margin: 0 0 16px; color: var(--muted); line-height: 1.55; }
+    .btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 16px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-primary { background: var(--accent); color: #061326; }
+    .btn-secondary {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--emerald);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .steps {
+      background: rgba(7, 19, 38, 0.55);
+      border-radius: 14px;
+      padding: 16px;
+      margin-top: 14px;
+    }
+    .steps h2 { margin: 0 0 10px; font-size: 16px; }
+    .steps ol { margin: 0; padding-inline-start: 20px; color: var(--muted); line-height: 1.65; }
+    .code-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background: #071326;
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 10px;
+      word-break: break-all;
+      margin-top: 10px;
+      color: #cbd5e1;
+    }
+    .status { font-size: 13px; color: var(--emerald); min-height: 18px; margin-top: 6px; }
+    .security-note {
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--amber);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <main class="card" id="mainCard" dir="ltr">
+    <div class="topbar">
+      <span class="badge" id="badgeText">Owner-Approved Encrypted Pairing</span>
+      <button id="langToggle" class="lang-btn" type="button">اردو</button>
+    </div>
+
+    <h1 id="titleText">LinkAccess Mobile Support</h1>
+    <p id="subtitleText">
+      You received a single-use, expiring pairing link to connect this Android phone to your account.
+      Screen sharing and remote control always require your explicit on-screen approval.
+    </p>
+
+    <a id="openAppBtn" class="btn btn-primary" href="linkaccess://pair">
+      1. Open LinkAccess App
+    </a>
+
+    <a id="downloadApkBtn" class="btn btn-secondary" href="/downloads/LinkAccess.apk" download="LinkAccess.apk">
+      2. Download Android Companion APK
+    </a>
+
+    <button id="copyCodeBtn" class="btn btn-outline" type="button">
+      Copy Fallback Pairing Code
+    </button>
+    <div id="copyStatus" class="status" role="status"></div>
+
+    <div id="pairingSummary" class="code-box" hidden></div>
+
+    <section class="steps">
+      <h2 id="stepsTitle">Simple Installation &amp; Pairing Steps</h2>
+      <ol id="stepsList"></ol>
+    </section>
+
+    <p class="security-note" id="securityNote">
+      Android requires normal APK installation approval. Never install apps from people you do not trust.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      const COPY = {
+        en: {
+          dir: "ltr",
+          toggle: "اردو",
+          badge: "Owner-Approved Encrypted Pairing",
+          title: "LinkAccess Mobile Support",
+          subtitle: "You received a single-use, expiring pairing link to connect this Android phone to your account. Screen sharing and remote control always require your explicit on-screen approval.",
+          openApp: "1. Open LinkAccess App",
+          downloadApk: "2. Download Android Companion APK",
+          copyCode: "Copy Fallback Pairing Code",
+          stepsTitle: "Simple Installation & Pairing Steps",
+          steps: [
+            "Tap Download Android Companion APK if LinkAccess is not installed yet.",
+            "Open LinkAccess.apk from Notifications or Downloads and approve normal Android installation.",
+            "Return here and tap Open LinkAccess App — or open LinkAccess and tap Pair via Link / Code to paste your copied code.",
+            "Sign in with the same Google account, inspect the device details, and tap Approve Pairing."
+          ],
+          security: "Android requires normal APK installation approval. Screen sharing and remote taps only start when you explicitly approve each session.",
+          copied: "Fallback pairing code copied! Open LinkAccess -> Pair via Link / Code and paste it.",
+          noParams: "Open this page using a pairing link generated inside LinkAccess on your controller phone."
+        },
+        ur: {
+          dir: "rtl",
+          toggle: "English",
+          badge: "مالک کی اجازت سے محفوظ پیئرنگ",
+          title: "LinkAccess موبائل سپورٹ",
+          subtitle: "آپ کو اس اینڈرائیڈ فون کو اپنے اکاؤنٹ سے جوڑنے کے لیے ایک یکبارگی لنک موصول ہوا ہے۔ اسکرین شیئرنگ اور ریموٹ کنٹرول ہمیشہ آپ کی واضح منظوری سے شروع ہوتے ہیں۔",
+          openApp: "1. LinkAccess ایپ کھولیں",
+          downloadApk: "2. اینڈرائیڈ APK ڈاؤن لوڈ کریں",
+          copyCode: "متبادل پیئرنگ کوڈ کاپی کریں",
+          stepsTitle: "انسٹالیشن اور پیئرنگ کے آسان مراحل",
+          steps: [
+            "اگر LinkAccess انسٹال نہیں ہے تو اینڈرائیڈ APK ڈاؤن لوڈ کریں پر ٹیپ کریں۔",
+            "ڈاؤن لوڈ ہونے والی LinkAccess.apk فائل کھولیں اور عام اینڈرائیڈ انسٹالیشن کی اجازت دیں۔",
+            "اس صفحے پر واپس آ کر LinkAccess ایپ کھولیں پر ٹیپ کریں، یا ایپ میں جا کر کاپی شدہ کوڈ پیسٹ کریں۔",
+            "اسی گوگل اکاؤنٹ سے سائن ان کریں، تفصیلات دیکھیں اور پیئرنگ منظور کریں۔"
+          ],
+          security: "اینڈرائیڈ انسٹالیشن کے لیے عام صارف کی منظوری ضروری ہے۔ ہر سیشن صرف آپ کی اجازت سے شروع ہوتا ہے۔",
+          copied: "متبادل کوڈ کاپی ہو گیا! LinkAccess کھولیں اور پیئرنگ کوڈ پیسٹ کریں۔",
+          noParams: "اس صفحے کو کنٹرولر فون سے بنائے گئے LinkAccess پیئرنگ لنک کے ذریعے کھولیں۔"
+        }
+      };
+
+      const params = new URLSearchParams(window.location.search);
+      const uid = (params.get("uid") || "").trim();
+      const req = (params.get("req") || "").trim();
+      const token = (params.get("token") || "").trim();
+
+      let currentLang = (params.get("lang") || "").toLowerCase() === "ur" ? "ur" : "en";
+      let compactCode = "";
+
+      function encodeBase64Url(str) {
+        const bytes = new TextEncoder().encode(str);
+        let binary = "";
+        for (let i = 0; i < bytes.length; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+
+      const mainCard = document.getElementById("mainCard");
+      const langToggle = document.getElementById("langToggle");
+      const openBtn = document.getElementById("openAppBtn");
+      const downloadBtn = document.getElementById("downloadApkBtn");
+      const copyBtn = document.getElementById("copyCodeBtn");
+      const status = document.getElementById("copyStatus");
+      const summary = document.getElementById("pairingSummary");
+
+      function renderLang() {
+        const t = COPY[currentLang];
+        mainCard.setAttribute("dir", t.dir);
+        langToggle.textContent = t.toggle;
+        document.getElementById("badgeText").textContent = t.badge;
+        document.getElementById("titleText").textContent = t.title;
+        document.getElementById("subtitleText").textContent = t.subtitle;
+        openBtn.textContent = t.openApp;
+        downloadBtn.textContent = t.downloadApk;
+        copyBtn.textContent = t.copyCode;
+        document.getElementById("stepsTitle").textContent = t.stepsTitle;
+        document.getElementById("securityNote").textContent = t.security;
+
+        const listEl = document.getElementById("stepsList");
+        listEl.textContent = "";
+        t.steps.forEach((step) => {
+          const li = document.createElement("li");
+          li.textContent = step;
+          listEl.appendChild(li);
+        });
+
+        if (!compactCode) {
+          status.textContent = t.noParams;
+        }
+      }
+
+      langToggle.addEventListener("click", () => {
+        currentLang = currentLang === "en" ? "ur" : "en";
+        renderLang();
+      });
+
+      if (uid && req && token) {
+        const deepLink =
+          "linkaccess://pair?uid=" + encodeURIComponent(uid) +
+          "&req=" + encodeURIComponent(req) +
+          "&token=" + encodeURIComponent(token);
+        openBtn.setAttribute("href", deepLink);
+
+        compactCode = encodeBase64Url(uid + "|" + req + "|" + token);
+        summary.hidden = false;
+        summary.textContent = "Request: " + req + " • Code: " + compactCode;
+
+        copyBtn.addEventListener("click", async () => {
+          const t = COPY[currentLang];
+          try {
+            await navigator.clipboard.writeText(compactCode);
+            status.textContent = t.copied;
+          } catch (_) {
+            status.textContent = compactCode;
+          }
+        });
+      } else {
+        copyBtn.disabled = true;
+      }
+
+      renderLang();
+    })();
+  </script>
+</body>
+</html>

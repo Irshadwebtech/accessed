@@ -1,0 +1,224 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated LinkAccess user account profile.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "User UI, language, quality, and optional TURN server preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "language": { "type": "string", "enum": ["EN", "UR"] },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "defaultQuality": { "type": "string", "enum": ["AUTO", "HD", "BALANCED", "LOW_BANDWIDTH"] },
+        "autoReconnect": { "type": "boolean" },
+        "requireConfirmBeforeControl": { "type": "boolean" },
+        "customTurnUrl": { "type": "string" },
+        "customTurnUsername": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "language", "themeMode", "defaultQuality", "autoReconnect", "requireConfirmBeforeControl", "createdAt", "updatedAt"]
+    },
+    "PairedDevice": {
+      "title": "PairedDevice",
+      "description": "Persistent trusted Android device registered to the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "deviceName": { "type": "string" },
+        "model": { "type": "string" },
+        "manufacturer": { "type": "string" },
+        "androidVersion": { "type": "string" },
+        "sdkInt": { "type": "integer" },
+        "batteryPercent": { "type": "integer" },
+        "networkType": { "type": "string", "enum": ["WIFI", "CELLULAR", "ETHERNET", "OFFLINE", "UNKNOWN"] },
+        "presenceStatus": { "type": "string", "enum": ["ONLINE", "OFFLINE", "IN_SESSION"] },
+        "pairingStatus": { "type": "string", "enum": ["TRUSTED", "REVOKED"] },
+        "keyFingerprint": { "type": "string" },
+        "fcmToken": { "type": "string" },
+        "screenShareReady": { "type": "boolean" },
+        "remoteControlReady": { "type": "boolean" },
+        "lastSeenAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "deviceName", "model", "manufacturer", "androidVersion", "sdkInt", "batteryPercent", "networkType", "presenceStatus", "pairingStatus", "keyFingerprint", "screenShareReady", "remoteControlReady", "lastSeenAt", "createdAt", "updatedAt"]
+    },
+    "PairingRequest": {
+      "title": "PairingRequest",
+      "description": "Expiring single-use cryptographic link-based device pairing request.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "tokenHash": { "type": "string" },
+        "requesterDeviceId": { "type": "string" },
+        "requesterDeviceName": { "type": "string" },
+        "requesterEmail": { "type": "string" },
+        "targetDeviceId": { "type": "string" },
+        "targetDeviceName": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "EXPIRED"] },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "tokenHash", "requesterDeviceId", "requesterDeviceName", "requesterEmail", "status", "expiresAt", "createdAt", "updatedAt"]
+    },
+    "RemoteSession": {
+      "title": "RemoteSession",
+      "description": "WebRTC remote screen-sharing and authorized remote-control signaling session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "controllerDeviceId": { "type": "string" },
+        "controllerDeviceName": { "type": "string" },
+        "targetDeviceId": { "type": "string" },
+        "targetDeviceName": { "type": "string" },
+        "status": { "type": "string", "enum": ["REQUESTED", "ACTIVE", "PAUSED", "ENDED", "REJECTED"] },
+        "remoteControlEnabled": { "type": "boolean" },
+        "qualityPreset": { "type": "string", "enum": ["AUTO", "HD", "BALANCED", "LOW_BANDWIDTH"] },
+        "offerSdp": { "type": "string" },
+        "answerSdp": { "type": "string" },
+        "fps": { "type": "integer" },
+        "latencyMs": { "type": "integer" },
+        "endReason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "controllerDeviceId", "controllerDeviceName", "targetDeviceId", "targetDeviceName", "status", "remoteControlEnabled", "qualityPreset", "fps", "latencyMs", "createdAt", "updatedAt"]
+    },
+    "IceCandidateDoc": {
+      "title": "IceCandidateDoc",
+      "description": "WebRTC ICE candidate exchanged via Firestore signaling.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "senderDeviceId": { "type": "string" },
+        "sdpMid": { "type": "string" },
+        "sdpMLineIndex": { "type": "integer" },
+        "candidate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "senderDeviceId", "sdpMid", "sdpMLineIndex", "candidate", "createdAt"]
+    },
+    "ConnectionHistory": {
+      "title": "ConnectionHistory",
+      "description": "Immutable log of completed or terminated remote support sessions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sessionId": { "type": "string" },
+        "deviceId": { "type": "string" },
+        "deviceName": { "type": "string" },
+        "role": { "type": "string", "enum": ["CONTROLLER", "TARGET"] },
+        "outcome": { "type": "string", "enum": ["COMPLETED", "REJECTED", "FAILED", "DISCONNECTED"] },
+        "durationSeconds": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "sessionId", "deviceId", "deviceName", "role", "outcome", "durationSeconds", "createdAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "User-facing session, pairing, file transfer, and security notifications.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "type": { "type": "string", "enum": ["SESSION_REQUEST", "PAIRING_APPROVED", "SECURITY_ALERT", "FILE_TRANSFER"] },
+        "deviceId": { "type": "string" },
+        "readFlag": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "body", "type", "readFlag", "createdAt", "updatedAt"]
+    },
+    "FileTransferRecord": {
+      "title": "FileTransferRecord",
+      "description": "Metadata and transfer state for user-approved WebRTC DataChannel file transfers.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sessionId": { "type": "string" },
+        "deviceId": { "type": "string" },
+        "fileName": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "direction": { "type": "string", "enum": ["SEND", "RECEIVE"] },
+        "status": { "type": "string", "enum": ["PENDING", "TRANSFERRING", "COMPLETED", "FAILED", "CANCELLED"] },
+        "progressPercent": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "sessionId", "deviceId", "fileName", "mimeType", "sizeBytes", "direction", "status", "progressPercent", "createdAt", "updatedAt"]
+    },
+    "SecurityAuditLog": {
+      "title": "SecurityAuditLog",
+      "description": "Immutable security audit trail for pairing, sessions, revocations, and rejections.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "action": { "type": "string" },
+        "deviceId": { "type": "string" },
+        "details": { "type": "string" },
+        "severity": { "type": "string", "enum": ["INFO", "WARNING", "CRITICAL"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "action", "details", "severity", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner profile document"
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "User app settings and preferences"
+    },
+    "/users/{userId}/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/PairedDevice" },
+      "description": "Trusted devices paired to the user's account"
+    },
+    "/users/{userId}/pairing_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/PairingRequest" },
+      "description": "Expiring single-use pairing invitations"
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/RemoteSession" },
+      "description": "Active and historical WebRTC signaling sessions"
+    },
+    "/users/{userId}/sessions/{sessionId}/ice_candidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/IceCandidateDoc" },
+      "description": "WebRTC ICE candidates for a remote session"
+    },
+    "/users/{userId}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/ConnectionHistory" },
+      "description": "Immutable session connection history"
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "In-app security and session notifications"
+    },
+    "/users/{userId}/file_transfers/{transferId}": {
+      "schema": { "$ref": "#/entities/FileTransferRecord" },
+      "description": "Approved file transfer history and progress records"
+    },
+    "/users/{userId}/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/SecurityAuditLog" },
+      "description": "Immutable security audit logs"
+    }
+  }
+}

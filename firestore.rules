@@ -1,0 +1,367 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+             isBoundedString(data.displayName, 1, 80) &&
+             isBoundedString(data.email, 3, 120) &&
+             (!('photoUrl' in data) || isBoundedString(data.photoUrl, 1, 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserPreferences(data, userId) {
+      return data.userId == userId &&
+             data.language in ['EN', 'UR'] &&
+             data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+             data.defaultQuality in ['AUTO', 'HD', 'BALANCED', 'LOW_BANDWIDTH'] &&
+             data.autoReconnect is bool &&
+             data.requireConfirmBeforeControl is bool &&
+             (!('customTurnUrl' in data) || isBoundedString(data.customTurnUrl, 0, 200)) &&
+             (!('customTurnUsername' in data) || isBoundedString(data.customTurnUsername, 0, 120)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPairedDevice(data, userId) {
+      return data.userId == userId &&
+             isBoundedString(data.deviceName, 1, 80) &&
+             isBoundedString(data.model, 1, 80) &&
+             isBoundedString(data.manufacturer, 1, 60) &&
+             isBoundedString(data.androidVersion, 1, 30) &&
+             data.sdkInt is int && data.sdkInt >= 24 && data.sdkInt <= 50 &&
+             data.batteryPercent is int && data.batteryPercent >= -1 && data.batteryPercent <= 100 &&
+             data.networkType in ['WIFI', 'CELLULAR', 'ETHERNET', 'OFFLINE', 'UNKNOWN'] &&
+             data.presenceStatus in ['ONLINE', 'OFFLINE', 'IN_SESSION'] &&
+             data.pairingStatus in ['TRUSTED', 'REVOKED'] &&
+             isBoundedString(data.keyFingerprint, 16, 128) &&
+             (!('fcmToken' in data) || isBoundedString(data.fcmToken, 1, 512)) &&
+             data.screenShareReady is bool &&
+             data.remoteControlReady is bool &&
+             isValidTimestamp(data.lastSeenAt) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPairingRequest(data, userId) {
+      return data.userId == userId &&
+             isBoundedString(data.tokenHash, 32, 128) &&
+             isBoundedString(data.requesterDeviceId, 4, 128) &&
+             isBoundedString(data.requesterDeviceName, 1, 80) &&
+             isBoundedString(data.requesterEmail, 3, 120) &&
+             (!('targetDeviceId' in data) || isBoundedString(data.targetDeviceId, 4, 128)) &&
+             (!('targetDeviceName' in data) || isBoundedString(data.targetDeviceName, 1, 80)) &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED'] &&
+             data.expiresAt is timestamp &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRemoteSession(data, userId) {
+      return data.userId == userId &&
+             isBoundedString(data.controllerDeviceId, 4, 128) &&
+             isBoundedString(data.controllerDeviceName, 1, 80) &&
+             isBoundedString(data.targetDeviceId, 4, 128) &&
+             isBoundedString(data.targetDeviceName, 1, 80) &&
+             data.status in ['REQUESTED', 'ACTIVE', 'PAUSED', 'ENDED', 'REJECTED'] &&
+             data.remoteControlEnabled is bool &&
+             data.qualityPreset in ['AUTO', 'HD', 'BALANCED', 'LOW_BANDWIDTH'] &&
+             (!('offerSdp' in data) || isBoundedString(data.offerSdp, 1, 30000)) &&
+             (!('answerSdp' in data) || isBoundedString(data.answerSdp, 1, 30000)) &&
+             data.fps is int && data.fps >= 0 && data.fps <= 120 &&
+             data.latencyMs is int && data.latencyMs >= 0 && data.latencyMs <= 60000 &&
+             (!('endReason' in data) || isBoundedString(data.endReason, 1, 120)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidIceCandidate(data, userId) {
+      return data.userId == userId &&
+             isBoundedString(data.senderDeviceId, 4, 128) &&
+             isBoundedString(data.sdpMid, 1, 64) &&
+             data.sdpMLineIndex is int && data.sdpMLineIndex >= 0 && data.sdpMLineIndex <= 16 &&
+             isBoundedString(data.candidate, 1, 2048) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidHistory(data, userId) {
+      return data.userId == userId &&
+             isBoundedString(data.sessionId, 4, 128) &&
+             isBoundedString(data.deviceId, 4, 128) &&
+             isBoundedString(data.deviceName, 1, 80) &&
+             data.role in ['CONTROLLER', 'TARGET'] &&
+             data.outcome in ['COMPLETED', 'REJECTED', 'FAILED', 'DISCONNECTED'] &&
+             data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 864000 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidNotification(data, userId) {
+      return data.userId == userId &&
+             isBoundedString(data.title, 1, 120) &&
+             isBoundedString(data.body, 1, 300) &&
+             data.type in ['SESSION_REQUEST', 'PAIRING_APPROVED', 'SECURITY_ALERT', 'FILE_TRANSFER'] &&
+             (!('deviceId' in data) || isBoundedString(data.deviceId, 1, 128)) &&
+             data.readFlag is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFileTransfer(data, userId) {
+      return data.userId == userId &&
+             isBoundedString(data.sessionId, 4, 128) &&
+             isBoundedString(data.deviceId, 4, 128) &&
+             isBoundedString(data.fileName, 1, 200) &&
+             isBoundedString(data.mimeType, 1, 100) &&
+             data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 104857600 &&
+             data.direction in ['SEND', 'RECEIVE'] &&
+             data.status in ['PENDING', 'TRANSFERRING', 'COMPLETED', 'FAILED', 'CANCELLED'] &&
+             data.progressPercent is int && data.progressPercent >= 0 && data.progressPercent <= 100 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAuditLog(data, userId) {
+      return data.userId == userId &&
+             isBoundedString(data.action, 1, 80) &&
+             (!('deviceId' in data) || isBoundedString(data.deviceId, 1, 128)) &&
+             isBoundedString(data.details, 1, 300) &&
+             data.severity in ['INFO', 'WARNING', 'CRITICAL'] &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /preferences/{prefId} {
+        allow get: if isOwner(userId) && isValidId(prefId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(prefId) &&
+                         incoming().keys().hasAll(['userId', 'language', 'themeMode', 'defaultQuality', 'autoReconnect', 'requireConfirmBeforeControl', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'language', 'themeMode', 'defaultQuality', 'autoReconnect', 'requireConfirmBeforeControl', 'customTurnUrl', 'customTurnUsername', 'createdAt', 'updatedAt']) &&
+                         isValidUserPreferences(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(prefId) &&
+                         isValidUserPreferences(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['language', 'themeMode', 'defaultQuality', 'autoReconnect', 'requireConfirmBeforeControl', 'customTurnUrl', 'customTurnUsername', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(prefId);
+      }
+
+      match /devices/{deviceId} {
+        allow get: if isOwner(userId) && isValidId(deviceId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(deviceId) &&
+                         incoming().keys().hasAll(['userId', 'deviceName', 'model', 'manufacturer', 'androidVersion', 'sdkInt', 'batteryPercent', 'networkType', 'presenceStatus', 'pairingStatus', 'keyFingerprint', 'screenShareReady', 'remoteControlReady', 'lastSeenAt', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'deviceName', 'model', 'manufacturer', 'androidVersion', 'sdkInt', 'batteryPercent', 'networkType', 'presenceStatus', 'pairingStatus', 'keyFingerprint', 'fcmToken', 'screenShareReady', 'remoteControlReady', 'lastSeenAt', 'createdAt', 'updatedAt']) &&
+                         isValidPairedDevice(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(deviceId) &&
+                         isValidPairedDevice(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['deviceName', 'model', 'manufacturer', 'androidVersion', 'sdkInt', 'batteryPercent', 'networkType', 'presenceStatus', 'fcmToken', 'screenShareReady', 'remoteControlReady', 'lastSeenAt', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['pairingStatus', 'presenceStatus', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(deviceId);
+      }
+
+      match /pairing_requests/{requestId} {
+        allow get: if isOwner(userId) && isValidId(requestId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(requestId) &&
+                         incoming().status == 'PENDING' &&
+                         incoming().keys().hasAll(['userId', 'tokenHash', 'requesterDeviceId', 'requesterDeviceName', 'requesterEmail', 'status', 'expiresAt', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'tokenHash', 'requesterDeviceId', 'requesterDeviceName', 'requesterEmail', 'targetDeviceId', 'targetDeviceName', 'status', 'expiresAt', 'createdAt', 'updatedAt']) &&
+                         isValidPairingRequest(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(requestId) &&
+                         isValidPairingRequest(incoming(), userId) &&
+                         existing().status == 'PENDING' &&
+                         incoming().status in ['APPROVED', 'REJECTED', 'EXPIRED'] &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'targetDeviceId', 'targetDeviceName', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(requestId);
+      }
+
+      match /sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().status == 'REQUESTED' &&
+                         incoming().keys().hasAll(['userId', 'controllerDeviceId', 'controllerDeviceName', 'targetDeviceId', 'targetDeviceName', 'status', 'remoteControlEnabled', 'qualityPreset', 'fps', 'latencyMs', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'controllerDeviceId', 'controllerDeviceName', 'targetDeviceId', 'targetDeviceName', 'status', 'remoteControlEnabled', 'qualityPreset', 'offerSdp', 'answerSdp', 'fps', 'latencyMs', 'endReason', 'createdAt', 'updatedAt']) &&
+                         isValidRemoteSession(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         isValidRemoteSession(incoming(), userId) &&
+                         existing().status in ['REQUESTED', 'ACTIVE', 'PAUSED'] &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           (incoming().status in ['ACTIVE', 'PAUSED', 'ENDED', 'REJECTED'] &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'endReason', 'updatedAt'])) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['offerSdp', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['answerSdp', 'status', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['remoteControlEnabled', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['qualityPreset', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['fps', 'latencyMs', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+
+        match /ice_candidates/{candidateId} {
+          allow get: if isOwner(userId) && isValidId(sessionId) && isValidId(candidateId);
+          allow list: if isOwner(userId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(sessionId) &&
+                           isValidId(candidateId) &&
+                           incoming().keys().hasAll(['userId', 'senderDeviceId', 'sdpMid', 'sdpMLineIndex', 'candidate', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'senderDeviceId', 'sdpMid', 'sdpMLineIndex', 'candidate', 'createdAt']) &&
+                           isValidIceCandidate(incoming(), userId) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/sessions/$(sessionId));
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(sessionId) && isValidId(candidateId);
+        }
+      }
+
+      match /history/{historyId} {
+        allow get: if isOwner(userId) && isValidId(historyId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(historyId) &&
+                         incoming().keys().hasAll(['userId', 'sessionId', 'deviceId', 'deviceName', 'role', 'outcome', 'durationSeconds', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'sessionId', 'deviceId', 'deviceName', 'role', 'outcome', 'durationSeconds', 'createdAt']) &&
+                         isValidHistory(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(historyId);
+      }
+
+      match /notifications/{notificationId} {
+        allow get: if isOwner(userId) && isValidId(notificationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(notificationId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'body', 'type', 'readFlag', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'body', 'type', 'deviceId', 'readFlag', 'createdAt', 'updatedAt']) &&
+                         isValidNotification(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(notificationId) &&
+                         isValidNotification(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['readFlag', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(notificationId);
+      }
+
+      match /file_transfers/{transferId} {
+        allow get: if isOwner(userId) && isValidId(transferId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(transferId) &&
+                         incoming().status == 'PENDING' &&
+                         incoming().keys().hasAll(['userId', 'sessionId', 'deviceId', 'fileName', 'mimeType', 'sizeBytes', 'direction', 'status', 'progressPercent', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'sessionId', 'deviceId', 'fileName', 'mimeType', 'sizeBytes', 'direction', 'status', 'progressPercent', 'createdAt', 'updatedAt']) &&
+                         isValidFileTransfer(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(transferId) &&
+                         isValidFileTransfer(incoming(), userId) &&
+                         existing().status in ['PENDING', 'TRANSFERRING'] &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'progressPercent', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(transferId);
+      }
+
+      match /audit_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll(['userId', 'action', 'details', 'severity', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'action', 'deviceId', 'details', 'severity', 'createdAt']) &&
+                         isValidAuditLog(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}

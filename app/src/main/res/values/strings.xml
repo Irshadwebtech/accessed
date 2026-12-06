@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">LinkAccess</string>
+    <string name="accessibility_service_label">LinkAccess Remote Control</string>
+    <string name="accessibility_service_description">Allows authorized tap, scroll, and navigation gestures strictly during active user-approved LinkAccess remote support sessions.</string>
+</resources>

@@ -1,0 +1,21 @@
+# Coturn TURN server configuration for LinkAccess (use-auth-secret mode)
+# Deploy on Ubuntu/Debian VPS and open ports 3478 (UDP/TCP), 5349 (TCP), and 49152-65535 (UDP).
+
+listening-port=3478
+tls-listening-port=5349
+fingerprint
+
+# Time-limited HMAC-SHA1 REST credentials matching Cloud Function getIceServers
+use-auth-secret
+static-auth-secret=REPLACE_WITH_SAME_SECRET_AS_FIREBASE_SECRET_TURN_SHARED_SECRET
+realm=gen-lang-client-0332298454.web.app
+
+# TLS certificates (Let's Encrypt)
+# cert=/etc/letsencrypt/live/turn.yourdomain.com/fullchain.pem
+# pkey=/etc/letsencrypt/live/turn.yourdomain.com/privkey.pem
+
+no-loopback-peers
+no-multicast-peers
+total-quota=200
+bps-capacity=0
+stale-nonce=600

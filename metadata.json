@@ -1,0 +1,6 @@
+{
+  "name": "LinkAccess",
+  "description": "Secure Android-to-Android remote access, screen sharing, and authorized remote support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
