@@ -278,6 +278,21 @@
         copyBtn.disabled = true;
       }
 
+      const RELEASE_APK_URL =
+        "https://github.com/Irshadwebtech/accessed/releases/download/latest-apk/LinkAccess.apk";
+
+      fetch("/downloads/LinkAccess.apk", { method: "HEAD" })
+        .then((res) => {
+          if (!res.ok) {
+            downloadBtn.setAttribute("href", RELEASE_APK_URL);
+            downloadBtn.removeAttribute("download");
+          }
+        })
+        .catch(() => {
+          downloadBtn.setAttribute("href", RELEASE_APK_URL);
+          downloadBtn.removeAttribute("download");
+        });
+
       renderLang();
     })();
   </script>

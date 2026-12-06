@@ -1,4 +1,4 @@
-name: Build LinkAccess APK & Deploy Hosting
+name: Build LinkAccess APK
 
 on:
   push:
@@ -9,18 +9,21 @@ permissions:
   contents: write
 
 jobs:
-  build-apk-and-deploy:
+  build-apk:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
@@ -39,18 +42,17 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleDebug --no-daemon
 
-      - name: Prepare LinkAccess.apk for Release and Hosting
+      - name: Prepare LinkAccess.apk
         run: |
-          mkdir -p hosting/downloads
           cp app/build/outputs/apk/debug/app-debug.apk LinkAccess.apk
-          cp app/build/outputs/apk/debug/app-debug.apk hosting/downloads/LinkAccess.apk
-          ls -lh LinkAccess.apk hosting/downloads/LinkAccess.apk
+          ls -lh LinkAccess.apk
 
-      - name: Upload LinkAccess.apk Artifact
+      - name: Upload LinkAccess-APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: LinkAccess-APK
           path: LinkAccess.apk
+          retention-days: 30
 
       - name: Publish Direct APK Download on GitHub Releases
         continue-on-error: true
@@ -62,12 +64,3 @@ jobs:
           else
             gh release upload latest-apk LinkAccess.apk --clobber
           fi
-
-      - name: Deploy Firebase Hosting (Landing Page + APK + App Links)
-        if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
-        uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          channelId: live
-          projectId: gen-lang-client-0332298454
